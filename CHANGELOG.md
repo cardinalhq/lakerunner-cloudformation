@@ -11,6 +11,32 @@ install up to date, read every entry from the version you are on up to your
 target version and apply the noted upgrade actions. Earliest recorded version is
 v0.0.114.
 
+## v1.7.29
+
+**Image bumps: lakerunner v1.98.4 → v1.98.5, maestro v1.129.10 → v1.129.12.**
+No new or changed parameters, no upgrade action. Both apply additive schema
+migrations on startup: lakerunner adds catalog tables and two row triggers on
+`log_seg` (no segment rows are read or rewritten); maestro adds service-key
+columns and a role check.
+
+- lakerunner: a log query that cannot read part of its data now ends
+  with an error (`INCOMPLETE_RESULT`, stream status `incomplete`) instead of an
+  empty or partial result reported as `ok`.
+- lakerunner: a query worker downloads each cold segment once. Concurrent
+  requests for the same segment could replace the file under a running query,
+  which failed with `LKIDX verified bundle identity mismatch`.
+- lakerunner: repeated log-aggregate queries over settled time windows are
+  served from a result cache that survives compaction.
+- maestro: any query stream that does not end `ok` is treated as failed.
+  Dashboard panels show an incomplete-result state with a retry instead of
+  partial data.
+- maestro: **behavior change** — only organization owners can create or manage
+  org API keys; members no longer can. Keys belonging to a disabled or removed
+  user are revoked automatically.
+- maestro: dashboard fixes (concurrent edits no longer overwrite each other,
+  unsaved-edit prompt, double-click no longer creates duplicates, heatmap
+  panels keep their type when edited).
+
 ## v1.7.28
 
 **Image bump: maestro v1.129.8 → v1.129.10.** No new or changed parameters, no
