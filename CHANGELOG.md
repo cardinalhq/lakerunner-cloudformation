@@ -11,6 +11,16 @@ install up to date, read every entry from the version you are on up to your
 target version and apply the noted upgrade actions. Earliest recorded version is
 v0.0.114.
 
+## v1.7.30
+
+**Image bump: lakerunner v1.98.5 → v1.98.6.** No new or changed parameters, no
+upgrade action. No schema migrations; maestro is unchanged (v1.129.12).
+
+- lakerunner: a query worker whose local segment cache is full now range-reads
+  log segments directly from object storage instead of failing the query.
+- lakerunner: aggregate and tag reads recover when the worker's disk fills
+  instead of erroring.
+
 ## v1.7.29
 
 **Image bumps: lakerunner v1.98.4 → v1.98.5, maestro v1.129.10 → v1.129.12.**
