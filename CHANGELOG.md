@@ -13,13 +13,20 @@ v0.0.114.
 
 ## v1.7.31
 
-**Image bump: lakerunner v1.98.6 → v1.98.8.** No new or changed parameters, no
-upgrade action. Maestro is unchanged (v1.129.12). Lakerunner applies additive
+**Image bump: lakerunner v1.98.6 → v1.98.8, and query workers get 100 GiB of
+ephemeral storage.** One new optional parameter, `QueryWorkerEphemeralStorage`;
+no upgrade action. Maestro is unchanged (v1.129.12). Lakerunner applies additive
 schema migrations to `lrdb` and `configdb` (new tables, columns and triggers,
 and a replaced segment-expiry function; no segment rows are rewritten). With the
 default `MIGRATION_SCALE_DOWN=auto`, ingest pauses while they run and queries
 keep serving.
 
+- query-worker tasks now have 100 GiB of Fargate ephemeral storage, up from the
+  20 GiB default, for the local segment cache. AWS bills the 80 GiB above the
+  included 20 GiB per running task. Set `QUERY_WORKER_EPHEMERAL_STORAGE`
+  (21-200 GiB) on the services driver to change it; an update without it gets
+  100 the first time and keeps the stack's value after that. Other services keep
+  the 20 GiB default.
 - lakerunner: raw log and span queries return only rows inside the requested
   time window. Rows up to 10 seconds outside it could be returned before, and
   counted against the query limit.

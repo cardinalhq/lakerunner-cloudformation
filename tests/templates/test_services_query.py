@@ -393,3 +393,12 @@ def test_query_worker_is_pure_on_demand_by_default(td):
     items = _service_items(td, "QueryWorkerService")
     assert items == [{"CapacityProvider": "FARGATE", "Weight": 1}]
     assert all("Base" not in i for i in items)
+
+
+def test_query_worker_ephemeral_storage_defaults_to_100_gib(td):
+    res = td["Resources"]
+    assert res["QueryWorkerTaskDef"]["Properties"]["EphemeralStorage"] == {
+        "SizeInGiB": {"Ref": "QueryWorkerEphemeralStorage"}
+    }
+    assert td["Parameters"]["QueryWorkerEphemeralStorage"]["Default"] == "100"
+    assert "EphemeralStorage" not in res["QueryApiTaskDef"]["Properties"]

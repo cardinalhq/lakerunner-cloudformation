@@ -193,6 +193,16 @@ def build() -> Template:
             Description="Fargate memory (MiB) for lakerunner-query-worker.",
         )
     )
+    t.add_parameter(
+        Parameter(
+            "QueryWorkerEphemeralStorage",
+            Type="Number",
+            Default=str(worker_cfg["ephemeral_storage_gib"]),
+            MinValue=21,
+            MaxValue=200,
+            Description="Fargate ephemeral storage (GiB, 21-200) for lakerunner-query-worker.",
+        )
+    )
 
     # ---------------------------------------------------------------------
     # Console parameter grouping
@@ -230,6 +240,7 @@ def build() -> Template:
                     "QueryWorkerReplicas",
                     "QueryWorkerCpu",
                     "QueryWorkerMemory",
+                    "QueryWorkerEphemeralStorage",
                 ],
             },
             {
@@ -285,6 +296,7 @@ def build() -> Template:
             environment=worker_env,
             secrets=base_secrets,
             log_group_ref=worker_lg,
+            ephemeral_storage_gib=Ref("QueryWorkerEphemeralStorage"),
         )
     )
     worker_service = t.add_resource(
