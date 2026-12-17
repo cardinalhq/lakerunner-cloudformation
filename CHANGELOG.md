@@ -11,6 +11,26 @@ install up to date, read every entry from the version you are on up to your
 target version and apply the noted upgrade actions. Earliest recorded version is
 v0.0.114.
 
+## v1.7.31
+
+**Image bump: lakerunner v1.98.6 → v1.98.8.** No new or changed parameters, no
+upgrade action. Maestro is unchanged (v1.129.12). Lakerunner applies additive
+schema migrations to `lrdb` and `configdb` (new tables, columns and triggers,
+and a replaced segment-expiry function; no segment rows are rewritten). With the
+default `MIGRATION_SCALE_DOWN=auto`, ingest pauses while they run and queries
+keep serving.
+
+- lakerunner: raw log and span queries return only rows inside the requested
+  time window. Rows up to 10 seconds outside it could be returned before, and
+  counted against the query limit.
+- lakerunner: metric and trace ingest retries when the expression catalog
+  cannot be read, instead of treating the organization as having no
+  materialization rules.
+- lakerunner: adds an admin API for backfilling the history of a log count
+  rule. **These stacks do not run the `backfill-manager` process that executes
+  the requests**, and the pinned maestro has no UI for them, so a request
+  submitted directly to the admin API stays queued.
+
 ## v1.7.30
 
 **Image bump: lakerunner v1.98.5 → v1.98.6.** No new or changed parameters, no
