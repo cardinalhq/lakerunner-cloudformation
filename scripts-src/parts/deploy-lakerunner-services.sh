@@ -176,6 +176,10 @@ Optional (template defaults preserved when unset):
   PROCESS_METRICS_MIN_REPLICAS
                               Same, for the process-metrics-* role services.
   PROCESS_TRACES_MIN_REPLICAS Same, for the process-traces-* role services.
+  QUERY_WORKER_EPHEMERAL_STORAGE
+                              Fargate ephemeral storage (GiB, 21-200) for each
+                              query-worker task (template default 100).  Unset
+                              keeps the stack's current value on update.
   DB_INIT_IMAGE               Full image URI override for the db-init image
                               (official postgres psql client). Bypasses
                               IMAGE_REGISTRY. Default: the baked, pinned suffix
@@ -347,7 +351,8 @@ PublicDnsName=$PUBLIC_DNS_NAME"
 [ -n "$self_telemetry_endpoint" ] && params="$params
 SelfTelemetryEndpoint=$self_telemetry_endpoint"
 
-# Process-tier Fargate memory (MiB) and autoscaler floors. Passed only when
+# Process-tier Fargate memory (MiB) and autoscaler floors, and query-worker
+# ephemeral storage (GiB). Passed only when
 # explicitly set, so an existing install's value carries forward on update unless the operator
 # overrides it (like the images above, a bumped template default is otherwise
 # never picked up on update -- but unlike the images we do NOT force these, to
@@ -364,6 +369,8 @@ ProcessLogsMinReplicas=$PROCESS_LOGS_MIN_REPLICAS"
 ProcessMetricsMinReplicas=$PROCESS_METRICS_MIN_REPLICAS"
 [ -n "${PROCESS_TRACES_MIN_REPLICAS:-}" ] && params="$params
 ProcessTracesMinReplicas=$PROCESS_TRACES_MIN_REPLICAS"
+[ -n "${QUERY_WORKER_EPHEMERAL_STORAGE:-}" ] && params="$params
+QueryWorkerEphemeralStorage=$QUERY_WORKER_EPHEMERAL_STORAGE"
 
 params="$params
 LakerunnerMigrateForceDirty=$migration_force_dirty"

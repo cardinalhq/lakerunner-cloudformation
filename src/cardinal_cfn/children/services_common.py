@@ -12,6 +12,7 @@ from troposphere.ecs import (
     DeploymentCircuitBreaker,
     DeploymentConfiguration,
     Environment,
+    EphemeralStorage,
     LoadBalancer as EcsLoadBalancer,
     LogConfiguration,
     NetworkConfiguration,
@@ -158,6 +159,7 @@ def build_task_definition(
     log_group_ref,
     container_port: int | None = None,
     health_check_port: int | None = None,
+    ephemeral_storage_gib=None,
 ) -> TaskDefinition:
     """ECS Fargate task definition for a service.
 
@@ -179,6 +181,9 @@ def build_task_definition(
     PortMapping at that port (lakerunner's dedicated health server, port 8090
     as of v1.39). Needed so the ALB target group can probe the health server
     on a port distinct from the traffic port.
+
+    ephemeral_storage_gib: task scratch disk (Fargate accepts 21-200). Omitted
+    means the Fargate default of 20 GiB.
     """
     container_kwargs = dict(
         Name=service_key,
@@ -206,6 +211,10 @@ def build_task_definition(
     if port_mappings:
         container_kwargs["PortMappings"] = port_mappings
 
+    task_kwargs = {}
+    if ephemeral_storage_gib is not None:
+        task_kwargs["EphemeralStorage"] = EphemeralStorage(SizeInGiB=ephemeral_storage_gib)
+
     return TaskDefinition(
         _resource_title(service_key, "TaskDef"),
         RequiresCompatibilities=["FARGATE"],
@@ -220,6 +229,7 @@ def build_task_definition(
         TaskRoleArn=task_role_arn,
         ContainerDefinitions=[ContainerDefinition(**container_kwargs)],
         Tags=cardinal_tags(component="compute", role=service_key),
+        **task_kwargs,
     )
 
 

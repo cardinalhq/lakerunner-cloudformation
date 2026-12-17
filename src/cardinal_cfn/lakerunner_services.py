@@ -103,6 +103,9 @@ def _sizing_param_specs(defaults: dict) -> list[dict]:
          "description": "Fargate CPU units for lakerunner-query-worker."},
         {"name": "QueryWorkerMemory", "type": "String", "default": str(worker["memory_mib"]),
          "description": "Fargate memory (MiB) for lakerunner-query-worker."},
+        {"name": "QueryWorkerEphemeralStorage", "type": "Number",
+         "default": int(worker["ephemeral_storage_gib"]), "min": 21, "max": 200,
+         "description": "Fargate ephemeral storage (GiB, 21-200) for lakerunner-query-worker."},
         # Process tier
         {"name": "ProcessLogsMinReplicas", "type": "Number", "default": _min_replicas(logs),
          "min": 1, "description": "Minimum replicas for each lakerunner-process-logs-<role> service (autoscaler floor)."},
@@ -147,6 +150,8 @@ def _add_sizing_parameters(t: Template, specs: list[dict]) -> None:
             "Default": spec["default"],
             "Description": spec["description"],
         }
+        if "max" in spec:
+            kwargs["MaxValue"] = spec["max"]
         if "min" in spec:
             kwargs["MinValue"] = spec["min"]
         if "allowed_values" in spec:
@@ -693,6 +698,7 @@ def build() -> Template:
         "QueryWorkerReplicas": Ref("QueryWorkerReplicas"),
         "QueryWorkerCpu": Ref("QueryWorkerCpu"),
         "QueryWorkerMemory": Ref("QueryWorkerMemory"),
+        "QueryWorkerEphemeralStorage": Ref("QueryWorkerEphemeralStorage"),
     })
     _add_child(t, "Query", "services-query.yaml",
                services_query_params, depends_on=["Migration"])
