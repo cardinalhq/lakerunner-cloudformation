@@ -19,8 +19,8 @@ api_keys:
 # so the two cannot drift; any change to LakerunnerImage retriggers migrations.
 # ---------------------------------------------------------------------------
 images:
-  lakerunner: "public.ecr.aws/cardinalhq.io/lakerunner:v1.98.8@sha256:587b54bbb9a9a47446470242733da441c4a5327c51c57bfa418a0d36e1806094"
-  maestro:    "public.ecr.aws/cardinalhq.io/maestro:v1.129.12@sha256:b78b5ca2d9b1624ea15c8d9153259003724bd6741d768ad7d2e33c45907b024d"
+  lakerunner: "public.ecr.aws/cardinalhq.io/lakerunner:v1.98.9@sha256:a0b77c0b3a602ffee5e23743e4d25fbc67554326c766382ba85af9323d69f619"
+  maestro:    "public.ecr.aws/cardinalhq.io/maestro:v1.130.0@sha256:4c6379c361f54ef8c15094a228ce422b0837a58def0985900ddea5412f198682"
   otel:       "public.ecr.aws/cardinalhq.io/cardinalhq-otel-collector:v1.10.0@sha256:ad9d6459d2d231a4ea0b709347587e4c3dc43eb82e169e915305d9ddae73540c"
   dex:        "public.ecr.aws/cardinalhq.io/dex-customization:v0.5.0@sha256:3fd7766b7a089948bfbe504ea4b23671b2257e2fed0247ac638c9902aca4aebd"
   db_init:    "public.ecr.aws/docker/library/postgres:18-alpine@sha256:96d56f7f57c6aacd1fcb908bc83b345ec5f83231ee486dd66a1baadce274db88"
