@@ -11,6 +11,28 @@ install up to date, read every entry from the version you are on up to your
 target version and apply the noted upgrade actions. Earliest recorded version is
 v0.0.114.
 
+## v1.7.32
+
+**Image bumps: lakerunner v1.98.8 → v1.98.9, maestro v1.129.12 → v1.130.0.** No
+new or changed parameters, no upgrade action. No schema migrations in either
+image.
+
+- lakerunner: counter metrics keep their history across UTC midnight.
+- lakerunner: raw and metric queries keep separate time bounds.
+- lakerunner: query workers evict cached segments that are not in use, and
+  report cache misses as metrics.
+- lakerunner: a raw log query waits for its workers to register before
+  reporting a failure.
+- lakerunner: built with Go 1.27.5 and `golang.org/x/net` 0.64.0 for security
+  fixes.
+- maestro: a Logs Explore query can be turned into a prefilled materialization
+  rule, and organization members can create materializations.
+- maestro: adds a UI for backfilling the history of a log count rule. **These
+  stacks still do not run the `backfill-manager` process that executes the
+  requests**, so a history request stays queued.
+- maestro: editing a Metrics or Logs rule keeps its scope, selectors, filters
+  and source.
+
 ## v1.7.31
 
 **Image bump: lakerunner v1.98.6 → v1.98.8, and query workers get 100 GiB of
