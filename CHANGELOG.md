@@ -11,6 +11,42 @@ install up to date, read every entry from the version you are on up to your
 target version and apply the noted upgrade actions. Earliest recorded version is
 v0.0.114.
 
+## Unreleased
+
+**Lakerunner alert callbacks reach Maestro over Cloud Map.** Before this, the
+maestro container set `MAESTRO_BASE_URL` only when MCP OAuth was on, so alerting
+provisioning failed with `MAESTRO_BASE_URL not set`, and when it was set the
+callback went to the public ALB, whose bundled certificate may be self-signed.
+
+- maestro registers in Cloud Map as `maestro.<ServiceNamespaceName>` (new
+  `MaestroDiscoveryService` in the maestro child, attached to `MaestroService`
+  through `ServiceRegistries`). The child gets a new `ServiceNamespaceId`
+  parameter, wired by the root; no new root or driver parameters.
+- The maestro container always sets
+  `MAESTRO_INTERNAL_URL=http://maestro.<ServiceNamespaceName>:4200`. Maestro
+  gives this URL to Lakerunner as the alert-callback base. `MAESTRO_BASE_URL` is
+  unchanged.
+- admin-api and alert-evaluator set
+  `LAKERUNNER_WEBHOOK_ALLOW_HOSTS=maestro.<ServiceNamespaceName>` and
+  `LAKERUNNER_WEBHOOK_ALLOW_PORTS=4200`, so the Lakerunner webhook sender
+  accepts the plain-HTTP, port-4200 callback URL.
+- `cardinal-lakerunner-infra-base` adds the security-group ingress rule
+  `MaestroFromControl`: TCP 4200 from `ControlSecurityGroup` to
+  `MaestroSecurityGroup`.
+
+**No resource is replaced.** `ServiceRegistries` is not a create-only property
+of `AWS::ECS::Service`, so `MaestroService` is updated in place and rolls a new
+maestro task. The control task definition gets a new revision and the control
+service rolls a new task.
+
+**Upgrade action:** update `cardinal-lakerunner-infra-base` first (for the
+ingress rule), then `cardinal-lakerunner-services`. Alert callbacks work only
+with a Lakerunner image that lets hosts in `LAKERUNNER_WEBHOOK_ALLOW_HOSTS`
+resolve to private IPs at connect time, and a Maestro image that reads
+`MAESTRO_INTERNAL_URL` (conductor#2272). Older Lakerunner images refuse the
+private Cloud Map address and drop every callback. Older Maestro images ignore
+`MAESTRO_INTERNAL_URL` and behave as before.
+
 ## v1.7.32
 
 **Image bumps: lakerunner v1.98.8 → v1.98.9, maestro v1.129.12 → v1.130.0.** No

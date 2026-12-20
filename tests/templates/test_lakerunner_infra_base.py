@@ -153,6 +153,14 @@ def test_sibling_ingress_rule_exists(td):
     assert r["FromPort"] == 8080
 
 
+def test_maestro_ingress_from_control_for_alert_callbacks(td):
+    """alert-evaluator (control tier) reaches maestro on 4200 via Cloud Map."""
+    r = td["Resources"]["MaestroFromControl"]["Properties"]
+    assert r["GroupId"] == {"Ref": "MaestroSecurityGroup"}
+    assert r["SourceSecurityGroupId"] == {"Ref": "ControlSecurityGroup"}
+    assert (r["IpProtocol"], r["FromPort"], r["ToPort"]) == ("tcp", 4200, 4200)
+
+
 # ---------------------------------------------------------------------------
 # Task 4: exec role + 5 task roles with name-pattern IAM
 # ---------------------------------------------------------------------------

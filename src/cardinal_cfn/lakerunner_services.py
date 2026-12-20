@@ -750,6 +750,7 @@ def build() -> Template:
         "HttpsListenerArn": GetAtt(alb_stack, "Outputs.HttpsListenerArn"),
         "AlbDnsName": public_dns_name,
         "ServiceNamespaceName": namespace_name,
+        "ServiceNamespaceId": namespace_id,
         "DbEndpoint": Ref("DbEndpoint"),
         "DbPort": Ref("DbPort"),
         "DbSecretArn": Ref("DbMasterSecretArn"),

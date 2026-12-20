@@ -159,6 +159,13 @@ def test_maestro_child_gets_bucket_name_not_satellites_param(td):
     assert not satellite_keys, f"Maestro child unexpectedly receives: {satellite_keys}"
 
 
+def test_maestro_child_gets_service_namespace_id(td):
+    """Maestro registers in Cloud Map, so it needs the namespace id."""
+    maestro = td["Resources"]["Maestro"]["Properties"]["Parameters"]
+    control = td["Resources"]["Control"]["Properties"]["Parameters"]
+    assert maestro["ServiceNamespaceId"] == control["ServiceNamespaceId"]
+
+
 def test_migration_child_gets_no_org_content_params(td):
     """Org content is Maestro-owned: the Migration child no longer receives the
     SSM-seed param names, the org id, or the ingest bucket."""
