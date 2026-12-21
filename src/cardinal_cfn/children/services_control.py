@@ -70,6 +70,7 @@ def build() -> Template:
     sweeper_cfg = defaults["services"]["lakerunner-sweeper"]
     monitoring_cfg = defaults["services"]["lakerunner-monitoring"]
     alert_cfg = defaults["services"]["lakerunner-alert-evaluator"]
+    maestro_port = int(defaults["maestro"]["ports"]["maestro"])
 
     admin_container_port = int(admin_cfg["ingress"]["container_port"])
     admin_health_path = admin_cfg["ingress"].get("health_check_path", "/healthz")
@@ -281,7 +282,7 @@ def build() -> Template:
     admin_env = (
         list(base_env)
         + services_common.lakerunner_otel_env(service_key="admin-api")
-        + _service_specific_env(admin_cfg)
+        + _service_specific_env(admin_cfg, maestro_port=maestro_port)
         + [Environment(Name="HEALTH_CHECK_PORT", Value="8090")]
     )
     # Seed the lakerunner admin-api binary's first valid admin key. Without
@@ -307,7 +308,7 @@ def build() -> Template:
     alert_env = (
         list(base_env)
         + services_common.lakerunner_otel_env(service_key="alert-evaluator")
-        + _service_specific_env(alert_cfg)
+        + _service_specific_env(alert_cfg, maestro_port=maestro_port)
         + [
             Environment(
                 Name="ALERT_EVALUATOR_QUERY_API_URL",
@@ -519,10 +520,34 @@ def _container(
     return ContainerDefinition(**kwargs)
 
 
-def _service_specific_env(service_cfg: dict) -> list:
-    """Convert the YAML environment dict into a list of ECS Environment objects."""
-    env = service_cfg.get("environment") or {}
-    return [Environment(Name=k, Value=str(v)) for k, v in env.items()]
+def _service_specific_env(service_cfg: dict, maestro_port: int | None = None) -> list:
+    """Convert the YAML environment dict into a list of ECS Environment objects.
+
+    With maestro_port, also allowlist maestro.<namespace>:<port> for the
+    lakerunner webhook sender (alert-evaluator delivers alert callbacks there;
+    admin-api's :test endpoint uses the same policy). The sender rejects
+    http:// URLs, non-80/443 ports and private peer IPs unless the host and
+    port are allowlisted. Values already set in the YAML are kept and merged.
+    """
+    env = {k: str(v) for k, v in (service_cfg.get("environment") or {}).items()}
+    if maestro_port is None:
+        return [Environment(Name=k, Value=v) for k, v in env.items()]
+    allow_ports = _merge_csv(env.pop("LAKERUNNER_WEBHOOK_ALLOW_PORTS", ""), str(maestro_port))
+    allow_hosts = Sub(
+        _merge_csv(env.pop("LAKERUNNER_WEBHOOK_ALLOW_HOSTS", ""), "maestro.${ServiceNamespaceName}")
+    )
+    return [Environment(Name=k, Value=v) for k, v in env.items()] + [
+        Environment(Name="LAKERUNNER_WEBHOOK_ALLOW_HOSTS", Value=allow_hosts),
+        Environment(Name="LAKERUNNER_WEBHOOK_ALLOW_PORTS", Value=allow_ports),
+    ]
+
+
+def _merge_csv(existing: str, value: str) -> str:
+    """Append value to a comma-separated list unless it is already present."""
+    items = [i.strip() for i in existing.split(",") if i.strip()]
+    if value not in items:
+        items.append(value)
+    return ",".join(items)
 
 
 if __name__ == "__main__":

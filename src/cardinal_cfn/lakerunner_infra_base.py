@@ -449,6 +449,18 @@ def build() -> Template:
         Description="Maestro to admin-api Cloud Map",
     ))
 
+    # Control -> maestro on 4200 via Cloud Map: alert-evaluator delivers alert
+    # callbacks to MAESTRO_INTERNAL_URL (maestro.<namespace>:4200).
+    t.add_resource(SecurityGroupIngress(
+        "MaestroFromControl",
+        GroupId=Ref(maestro_sg),
+        SourceSecurityGroupId=Ref(control_sg),
+        IpProtocol="tcp",
+        FromPort=_MAESTRO_PORT,
+        ToPort=_MAESTRO_PORT,
+        Description="Control tier to maestro Cloud Map (alert callbacks)",
+    ))
+
     # ALB -> maestro UI on 4200 and dex on 5556
     t.add_resource(SecurityGroupIngress(
         "MaestroUiFromAlb",

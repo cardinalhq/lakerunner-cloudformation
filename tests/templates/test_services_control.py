@@ -489,3 +489,47 @@ def test_control_service_is_pure_on_demand(td):
     items = svc["Properties"]["CapacityProviderStrategy"]
     assert items == [{"CapacityProvider": "FARGATE", "Weight": 1}]
     assert all("Base" not in i for i in items)
+
+
+# ---------------------------------------------------------------------------
+# Alert callbacks: webhook sender allowlists maestro's Cloud Map name
+# ---------------------------------------------------------------------------
+
+
+def _control_env(td, name):
+    task_def = td["Resources"]["ControlTaskDef"]["Properties"]
+    container = next(c for c in task_def["ContainerDefinitions"] if c["Name"] == name)
+    return {e["Name"]: e["Value"] for e in container["Environment"]}
+
+
+@pytest.mark.parametrize("name", ["admin-api", "alert-evaluator"])
+def test_webhook_allowlist_names_maestro(td, name):
+    env = _control_env(td, name)
+    assert env["LAKERUNNER_WEBHOOK_ALLOW_HOSTS"] == {
+        "Fn::Sub": "maestro.${ServiceNamespaceName}"
+    }
+    assert env["LAKERUNNER_WEBHOOK_ALLOW_PORTS"] == "4200"
+
+
+@pytest.mark.parametrize("name", ["sweeper", "monitoring"])
+def test_webhook_allowlist_only_on_webhook_senders(td, name):
+    env = _control_env(td, name)
+    assert "LAKERUNNER_WEBHOOK_ALLOW_HOSTS" not in env
+    assert "LAKERUNNER_WEBHOOK_ALLOW_PORTS" not in env
+
+
+def test_webhook_allowlist_merges_yaml_values():
+    env = {
+        e.Name: e.Value
+        for e in services_control._service_specific_env(
+            {"environment": {
+                "LAKERUNNER_WEBHOOK_ALLOW_HOSTS": "hooks.internal",
+                "LAKERUNNER_WEBHOOK_ALLOW_PORTS": "8443,4200",
+            }},
+            maestro_port=4200,
+        )
+    }
+    assert env["LAKERUNNER_WEBHOOK_ALLOW_HOSTS"].to_dict() == {
+        "Fn::Sub": "hooks.internal,maestro.${ServiceNamespaceName}"
+    }
+    assert env["LAKERUNNER_WEBHOOK_ALLOW_PORTS"] == "8443,4200"

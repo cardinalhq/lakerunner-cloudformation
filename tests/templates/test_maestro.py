@@ -550,3 +550,33 @@ def test_bundled_dex_maestro_env(td):
     for _, env_name, kind, _ in maestro.EXTERNAL_OIDC_PARAMS:
         if kind == "bool":
             assert env_name in env
+
+
+# ---------------------------------------------------------------------------
+# Alert callbacks: Cloud Map registration + MAESTRO_INTERNAL_URL
+# ---------------------------------------------------------------------------
+
+
+def test_maestro_discovery_service_registered(td):
+    """maestro registers in Cloud Map so alert-evaluator can deliver alert
+    callbacks to maestro.<namespace>:4200 without going through the ALB."""
+    props = td["Resources"]["MaestroDiscoveryService"]["Properties"]
+    assert props["Name"] == "maestro"
+    assert props["NamespaceId"] == {"Ref": "ServiceNamespaceId"}
+    assert any(r["Type"] == "A" for r in props["DnsConfig"]["DnsRecords"])
+    assert "ServiceNamespaceId" in td["Parameters"]
+
+
+def test_maestro_service_has_service_registries(td):
+    regs = td["Resources"]["MaestroService"]["Properties"]["ServiceRegistries"]
+    assert regs == [
+        {"RegistryArn": {"Fn::GetAtt": ["MaestroDiscoveryService", "Arn"]}}
+    ]
+
+
+@pytest.mark.parametrize("fixture", ["td", "td_ext"])
+def test_maestro_internal_url_always_set(fixture, request):
+    env = _env(request.getfixturevalue(fixture))
+    assert env["MAESTRO_INTERNAL_URL"] == {
+        "Fn::Sub": "http://maestro.${ServiceNamespaceName}:4200"
+    }

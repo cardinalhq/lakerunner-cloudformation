@@ -80,7 +80,7 @@ All live in the customer's VPC. Tasks run in private subnets with
 | `ProcessSecurityGroup` (`cardinal-svc-process-sg`) | process-{logs,metrics,traces} + pubsub-sqs. | None. | All. | Process tier is pull-only (SQS + S3 + DB). |
 | `ControlSecurityGroup` (`cardinal-svc-control-sg`) | sweeper + monitoring + admin-api + alert-evaluator. | TCP 9091 from `AlbSecurityGroup` (admin-api). | All. | Only admin-api is ALB-attached; the rest are pull-only. |
 | `OtelSecurityGroup` (`cardinal-svc-otel-sg`) | otel-gateway collector. | TCP 4318 from `AlbSecurityGroup`; TCP 4318 from each of `Query` / `Process` / `Control` / `Maestro` SGs (self-telemetry). | All. | OTLP/HTTP ingestion. |
-| `MaestroSecurityGroup` (`cardinal-svc-maestro-sg`) | maestro + dex sidecar (bundled DEX only). | TCP 4200 (maestro UI) and TCP 5556 (dex) from `AlbSecurityGroup`. | All. | Maestro's UI catch-all + dex's `/dex/*`. |
+| `MaestroSecurityGroup` (`cardinal-svc-maestro-sg`) | maestro + dex sidecar (bundled DEX only). | TCP 4200 (maestro UI) and TCP 5556 (dex) from `AlbSecurityGroup`; TCP 4200 from `ControlSecurityGroup`. | All. | Maestro's UI catch-all + dex's `/dex/*`. The control-tier rule carries alert-evaluator's alert callbacks to `maestro.<namespace>:4200` (Cloud Map). |
 | `RdsSecurityGroup` (`cardinal-rds-sg`, owned by the infra stack) | The RDS instance. | TCP 5432 from `Migration` / `Query` / `Process` / `Control` / `Maestro` task SGs (added by the lakerunner Security child). | All. | OTel does not need DB; no rule. |
 
 ## Network and data posture

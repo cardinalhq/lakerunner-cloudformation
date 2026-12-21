@@ -52,7 +52,13 @@ from troposphere.ecs import (
     RuntimePlatform,
     Secret,
     Service,
+    ServiceRegistry,
     TaskDefinition,
+)
+from troposphere.servicediscovery import (
+    DnsConfig,
+    DnsRecord,
+    Service as DiscoveryService,
 )
 from cardinal_cfn.children import services_common
 from cardinal_cfn.defaults import load_defaults
@@ -229,6 +235,17 @@ def build() -> Template:
                 "Cloud Map private DNS namespace name (e.g. cardinal-<id>.local). "
                 "Used to reach lakerunner query-api and admin-api directly from "
                 "maestro without hairpinning through the ALB."
+            ),
+        )
+    )
+    t.add_parameter(
+        Parameter(
+            "ServiceNamespaceId",
+            Type="String",
+            Description=(
+                "Cloud Map private DNS namespace ID. Used to register maestro "
+                "so lakerunner's alert-evaluator can deliver alert callbacks "
+                "to maestro.<namespace>:4200 without going through the ALB."
             ),
         )
     )
@@ -450,6 +467,8 @@ def build() -> Template:
                     "VpcId",
                     "HttpsListenerArn",
                     "AlbDnsName",
+                    "ServiceNamespaceName",
+                    "ServiceNamespaceId",
                     "DbEndpoint",
                     "DbPort",
                     "DbSecretArn",
@@ -679,6 +698,15 @@ def build() -> Template:
             # MCP OAuth discovery needs the public origin (the chart derives
             # it from its base URL the same way).
             _env_if("McpOauthOn", "MAESTRO_BASE_URL", Sub("https://${AlbDnsName}")),
+            # Base URL maestro registers with lakerunner for alert callbacks.
+            # alert-evaluator (control tier) reaches maestro over its Cloud Map
+            # name, not the public ALB, whose bundled cert may be self-signed.
+            # services-control allowlists this host and port for the
+            # lakerunner webhook sender.
+            Environment(
+                Name="MAESTRO_INTERNAL_URL",
+                Value=Sub("http://maestro.${ServiceNamespaceName}:%d" % maestro_port),
+            ),
             # Idempotent seed-if-missing bootstrap: org + owner + a
             # shared_cardinal lakerunner datasource (auto_add_to_all_orgs).
             # Both URLs point at the in-cluster Cloud Map names (query-api
@@ -832,6 +860,20 @@ def build() -> Template:
     dex_listener_rule.Condition = "UseBundledDex"
     t.add_resource(dex_listener_rule)
 
+    # Register maestro in Cloud Map as maestro.<namespace> so lakerunner's
+    # alert-evaluator can deliver alert callbacks directly (MAESTRO_INTERNAL_URL).
+    maestro_discovery = t.add_resource(
+        DiscoveryService(
+            "MaestroDiscoveryService",
+            Name="maestro",
+            NamespaceId=Ref("ServiceNamespaceId"),
+            DnsConfig=DnsConfig(
+                DnsRecords=[DnsRecord(Type="A", TTL="10")],
+                RoutingPolicy="MULTIVALUE",
+            ),
+        )
+    )
+
     # ---------------------------------------------------------------------
     # ECS Service (inlined like otel.py, because the LoadBalancers list has
     # two entries — the shared services_common.build_ecs_service helper only
@@ -880,6 +922,9 @@ def build() -> Template:
                     ),
                     Ref("AWS::NoValue"),
                 ),
+            ],
+            ServiceRegistries=[
+                ServiceRegistry(RegistryArn=GetAtt(maestro_discovery, "Arn")),
             ],
             Tags=cardinal_tags(component="compute", role=_SERVICE_KEY),
             # ECS validates that target groups are attached to a listener at
