@@ -48,7 +48,7 @@ ARNs the ExecutionRole must read. Aggregated:
 
 | Secret ARN (parameter Ref) | Pulled by containers in tiers |
 |---|---|
-| `DbMasterSecretArn` | migration (configdb-init, migrator, keepalive), query (query-api, query-worker), process (process-{logs,metrics,traces}, pubsub-sqs), control (admin-api, alert-evaluator, monitoring, sweeper), maestro (db-init, mcp-gateway, maestro) |
+| `DbMasterSecretArn` | migration (configdb-init, migrator, keepalive), query (query-api, query-worker), process (process-{logs,metrics,traces}, pubsub-sqs, backfill-manager), control (admin-api, alert-evaluator, monitoring, sweeper), maestro (db-init, mcp-gateway, maestro) |
 | `LicenseSecretArn` | query, process, control, otel, maestro (every container that pulls LICENSE_DATA) |
 | `AdminKeySecretArn` | control (admin-api), maestro (maestro) |
 
@@ -135,6 +135,7 @@ Bedrock, ECS UpdateService.
 | `ProcessMetrics{Partition,Materialize,Compact,Rollup}Service` | process-metrics-{partition,materialize,compact,rollup} |
 | `ProcessTraces{Ingest,Compact}Service` | process-traces-{ingest,compact} |
 | `PubsubSqsService` | pubsub-sqs |
+| `BackfillManagerService` | backfill-manager |
 
 **What the containers do at runtime:**
 - `process-<signal>-<role>` (one role per service, `LAKERUNNER_PROCESS_ROLE`): consume SQS notifications about new
@@ -143,6 +144,9 @@ Bedrock, ECS UpdateService.
   foundation models for enrichment (see PR -- per-tier roles spec).
 - `pubsub-sqs`: keeps the S3 → SQS notification queue drained / forwards
   events; reads SQS, may write back acknowledgements.
+- `backfill-manager`: runs the log count rule history backfills requested in
+  Maestro; reads log segments under `db/` and writes the missing materialized
+  metric rows back under `db/`. Uses no SQS.
 
 **Required policy:**
 ```text

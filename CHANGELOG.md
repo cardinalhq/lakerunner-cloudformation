@@ -11,6 +11,19 @@ install up to date, read every entry from the version you are on up to your
 target version and apply the noted upgrade actions. Earliest recorded version is
 v0.0.114.
 
+## v1.7.34
+
+**New service: `backfill-manager`.** No new or changed parameters, no upgrade
+action, no image change. No new IAM or security-group rules: the service uses
+the existing process-tier role and security group.
+
+- The process tier gains one always-on Fargate task (1 vCPU, 4 GiB),
+  `backfill-manager`, with its own log group `/cardinal/backfill-manager`. It
+  runs the log count rule history backfills that Maestro's backfill UI
+  (v1.7.32) requests. Until now those requests stayed queued.
+- Like the other process-tier services, it is scaled to zero while a schema
+  migration runs and restored afterwards.
+
 ## v1.7.33
 
 **Image bump: lakerunner v1.98.9 → v1.98.11.** No new or changed parameters, no

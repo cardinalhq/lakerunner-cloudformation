@@ -127,9 +127,9 @@ PROCESS_TASK_DEFS = [
 PROCESS_SERVICES = [t.removesuffix("TaskDef") + "Service" for t in PROCESS_TASK_DEFS]
 
 
-def test_creates_one_service_per_role_plus_pubsub(td):
+def test_creates_one_service_per_role_plus_pubsub_and_backfill(td):
     services = [r for r in td["Resources"].values() if r["Type"] == "AWS::ECS::Service"]
-    assert len(services) == 9
+    assert len(services) == 10
 
 
 def test_no_target_groups(td):
@@ -162,6 +162,7 @@ def test_expected_service_logical_ids_present(td):
         "ProcessTracesIngestService",
         "ProcessTracesCompactService",
         "PubsubSqsService",
+        "BackfillManagerService",
     }
     found = {
         logical_id
@@ -178,11 +179,11 @@ def test_expected_service_logical_ids_present(td):
 
 def test_each_service_has_unique_log_group_with_14_day_retention(td):
     log_groups = [r for r in td["Resources"].values() if r["Type"] == "AWS::Logs::LogGroup"]
-    assert len(log_groups) == 9
+    assert len(log_groups) == 10
     for lg in log_groups:
         assert lg["Properties"]["RetentionInDays"] == 14
     names = {json.dumps(lg["Properties"].get("LogGroupName")) for lg in log_groups}
-    assert len(names) == 9, "log groups must have distinct names"
+    assert len(names) == 10, "log groups must have distinct names"
 
 
 # ---------------------------------------------------------------------------
@@ -201,9 +202,9 @@ def test_no_internally_managed_iam_roles(td):
 # ---------------------------------------------------------------------------
 
 
-def test_nine_task_definitions(td):
+def test_ten_task_definitions(td):
     task_defs = [r for r in td["Resources"].values() if r["Type"] == "AWS::ECS::TaskDefinition"]
-    assert len(task_defs) == 9
+    assert len(task_defs) == 10
 
 
 def test_task_definition_memory_uses_parameter_refs_for_process_services(td):
@@ -360,7 +361,8 @@ def test_process_replicas_params_default_to_autoscaler_max(td):
 
 def test_outputs_required(td):
     for n in [svc.removesuffix("Service") + "ServiceName" for svc in PROCESS_SERVICES] + [
-        "PubsubSqsServiceName"
+        "PubsubSqsServiceName",
+        "BackfillManagerServiceName",
     ]:
         assert n in td["Outputs"], f"missing output: {n}"
 
@@ -583,3 +585,18 @@ def test_process_workers_are_pure_on_demand_by_default(td):
     for suffix in PROCESS_SERVICES:
         assert _service_strategy(td, suffix) == {"FARGATE"}, suffix
         _assert_on_demand(_service_items(td, suffix))
+
+
+def test_backfill_manager_is_one_fixed_on_demand_task(td):
+    res = td["Resources"]
+    container = res["BackfillManagerTaskDef"]["Properties"]["ContainerDefinitions"][0]
+    assert container["Command"] == ["/app/bin/lakerunner", "backfill-manager"]
+    env = {e["Name"] for e in container["Environment"]}
+    assert {"LRDB_HOST", "CONFIGDB_HOST", "LRDB_S3_BUCKET"} <= env
+    assert not env & {"SQS_QUEUE_URL", "LAKERUNNER_PROCESS_ROLE"}
+    assert res["BackfillManagerService"]["Properties"]["DesiredCount"] == 1
+    assert _service_strategy(td, "BackfillManagerService") == {"FARGATE"}
+    assert not [
+        i for i, r in res.items()
+        if r["Type"].startswith("AWS::ApplicationAutoScaling::") and "Backfill" in i
+    ]
