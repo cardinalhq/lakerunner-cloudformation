@@ -31,7 +31,7 @@ DEFAULT_IMAGE_REGISTRY="public.ecr.aws"
 # (official postgres psql client) is baked too -- this stack is always on
 # public.ecr.aws -- so a redeploy always carries the pinned default;
 # DB_INIT_IMAGE remains a full-URI escape hatch.
-LAKERUNNER_IMAGE_SUFFIX="cardinalhq.io/lakerunner:v1.98.10@sha256:6663890b61c9c1f102fbadc915fb0a3e9dcfaa6e62d32a59acb44a9ce76a0c81"
+LAKERUNNER_IMAGE_SUFFIX="cardinalhq.io/lakerunner:v1.98.11@sha256:01ff0c5a001abbdc5285d05571195d9947352e61a3f0a289c306f1149524d71f"
 MAESTRO_IMAGE_SUFFIX="cardinalhq.io/maestro:v1.130.0@sha256:4c6379c361f54ef8c15094a228ce422b0837a58def0985900ddea5412f198682"
 DEX_IMAGE_SUFFIX="cardinalhq.io/dex-customization:v0.5.0@sha256:3fd7766b7a089948bfbe504ea4b23671b2257e2fed0247ac638c9902aca4aebd"
 DB_INIT_IMAGE_SUFFIX="docker/library/postgres:18-alpine@sha256:96d56f7f57c6aacd1fcb908bc83b345ec5f83231ee486dd66a1baadce274db88"

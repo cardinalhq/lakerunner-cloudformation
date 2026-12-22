@@ -13,12 +13,16 @@ v0.0.114.
 
 ## v1.7.33
 
-**Image bump: lakerunner v1.98.9 → v1.98.10.** No new or changed parameters, no
+**Image bump: lakerunner v1.98.9 → v1.98.11.** No new or changed parameters, no
 upgrade action. No schema migrations; maestro is unchanged (v1.130.0).
 
-- lakerunner: a query worker reserves local disk from each segment's expected
-  size before downloading it, and refuses the download when there is not enough
-  room instead of filling the disk.
+- lakerunner: a query worker reserves local disk before downloading a segment,
+  and refuses or cancels the download when there is not enough room instead of
+  filling the disk. Downloads shared between queries and segments being read
+  are protected from eviction under disk pressure.
+- lakerunner: log ingest builds the additional search index (sidecar) for new
+  log segments by default. An organization that has explicitly turned it off
+  stays off.
 - lakerunner: dependency and static-analysis security fixes.
 
 ## v1.7.32
