@@ -55,6 +55,19 @@ services:
       command: ["/app/bin/lakerunner", "sysinfo"]
     environment: {}
 
+  # Runs log count rule history backfills requested in Maestro. One task is
+  # enough: lakerunner caps running units per organization and per task.
+  lakerunner-backfill-manager:
+    signal_type: logs
+    command: ["/app/bin/lakerunner", "backfill-manager"]
+    cpu: 1024
+    memory_mib: 4096
+    replicas: 1
+    health_check:
+      type: "go"
+      command: ["/app/bin/lakerunner", "sysinfo"]
+    environment: {}
+
   lakerunner-process-logs:
     signal_type: logs
     command: ["/app/bin/lakerunner", "process-logs"]

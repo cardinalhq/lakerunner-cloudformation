@@ -46,7 +46,7 @@ created by the stacks.
 | `cert.yaml` | Pass-through ACM/IAM cert ARN, or `AWS::IAM::ServerCertificate` from PEMs |
 | `migration.yaml` | DB migration ECS service (runs migrator once, then idles) |
 | `services-query.yaml` | query-api, query-worker |
-| `services-process.yaml` | process-{logs,metrics,traces}, pubsub-sqs |
+| `services-process.yaml` | process-{logs,metrics,traces}, pubsub-sqs, backfill-manager |
 | `services-control.yaml` | one task, four containers: admin-api, sweeper, monitoring, alert-evaluator |
 | `maestro.yaml` | Maestro + bundled DEX OIDC (five-container task) |
 

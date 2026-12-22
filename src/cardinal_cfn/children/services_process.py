@@ -1,8 +1,10 @@
 """services-process.yaml nested stack: lakerunner process-* and pubsub-sqs services.
 
-Owns nine ECS Fargate services that ingest from SQS and write to S3:
+Owns ten ECS Fargate services that ingest from SQS and write to S3:
 
 - pubsub-sqs (signal_type: common, fixed shape, replicas-only tunable)
+- backfill-manager (fixed shape, one task; writes the materialized rows a log
+  count rule's history is missing)
 - process-<signal>-<role>, one per PROCESS_ROLES entry (lakerunner #1966: a
   worker runs exactly one role, named by LAKERUNNER_PROCESS_ROLE; there is no
   combined mode). Every role of a signal shares that signal's Process*Memory /
@@ -58,13 +60,14 @@ METRIC_PARTITIONS = 16
 def build() -> Template:
     t = Template()
     t.set_description(
-        "Cardinal services-process: lakerunner pubsub-sqs and one "
+        "Cardinal services-process: lakerunner pubsub-sqs, backfill-manager and one "
         "process-<signal>-<role> ECS service per worker role. None attach to the ALB."
     )
 
     defaults = load_defaults()
     lakerunner_capacity = defaults.get("lakerunner_capacity", "ondemand")
     pubsub_cfg = defaults["services"]["lakerunner-pubsub-sqs"]
+    backfill_cfg = defaults["services"]["lakerunner-backfill-manager"]
     logs_cfg = defaults["services"]["lakerunner-process-logs"]
     metrics_cfg = defaults["services"]["lakerunner-process-metrics"]
     traces_cfg = defaults["services"]["lakerunner-process-traces"]
@@ -428,6 +431,18 @@ def build() -> Template:
                 Environment(Name="SQS_REGION", Value=Ref("AWS::Region")),
                 Environment(Name="SQS_ROLE_ARN", Value=Ref("QueueRoleArn")),
             ],
+        }
+    )
+    services.append(
+        {
+            "service_key": "backfill-manager",
+            "config": backfill_cfg,
+            "cpu": backfill_cfg["cpu"],
+            "memory_mib": backfill_cfg["memory_mib"],
+            "desired_count": backfill_cfg["replicas"],
+            "output_name": "BackfillManagerServiceName",
+            # Not autoscaled, so like pubsub-sqs it stays off spot.
+            "capacity": "ondemand",
         }
     )
 

@@ -63,6 +63,7 @@ class LakerunnerComponent(str, Enum):
     PROCESS_METRICS = "process-metrics"
     PROCESS_TRACES = "process-traces"
     PUBSUB_SQS = "pubsub-sqs"
+    BACKFILL_MANAGER = "backfill-manager"
     SWEEPER = "sweeper"
     MONITORING = "monitoring"
     ADMIN_API = "admin-api"

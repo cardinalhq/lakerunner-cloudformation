@@ -77,6 +77,7 @@ def test_lakerunner_components_complete_coverage():
         "process-metrics",
         "process-traces",
         "pubsub-sqs",
+        "backfill-manager",
         "sweeper",
         "monitoring",
         "admin-api",
