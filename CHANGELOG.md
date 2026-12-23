@@ -11,6 +11,23 @@ install up to date, read every entry from the version you are on up to your
 target version and apply the noted upgrade actions. Earliest recorded version is
 v0.0.114.
 
+## v1.7.35
+
+**Image bumps: lakerunner v1.98.11 → v1.99.0, maestro v1.130.0 → v1.130.1.** No
+new or changed parameters, no upgrade action. No schema migrations in either
+image.
+
+- lakerunner: LogQL queries are parsed by an in-house parser instead of the
+  Loki one.
+- lakerunner: remote-write histograms with out-of-range bucket indexes are
+  bounded instead of consuming unbounded memory.
+- lakerunner: webhook notifications may target an allowlisted host that
+  resolves to an internal address.
+- lakerunner: downloaded segments are checked against their object size.
+- maestro: deleting a bucket warns about the organizations mapped to it and
+  removes those mappings in the same transaction.
+- maestro: dependency security fixes.
+
 ## v1.7.34
 
 **New service: `backfill-manager`.** No new or changed parameters, no upgrade

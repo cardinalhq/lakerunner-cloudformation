@@ -24,15 +24,15 @@ set -eu
 DEFAULT_TEMPLATE_BASE_URL="https://cardinal-cfn-us-east-1.s3.us-east-1.amazonaws.com/lakerunner"
 TEMPLATE_KEY="cardinal-lakerunner-services.yaml"
 # Baked at publish time (scripts-src/build.sh).  STACK_VERSION defaults to this.
-DEFAULT_STACK_VERSION="v1.7.34"
+DEFAULT_STACK_VERSION="v1.7.35"
 DEFAULT_IMAGE_REGISTRY="public.ecr.aws"
 # Baked, locked registry-relative paths (repo + pinned tag/digest) for the
 # public-ECR images.  Only the registry prefix is operator-supplied.  db-init
 # (official postgres psql client) is baked too -- this stack is always on
 # public.ecr.aws -- so a redeploy always carries the pinned default;
 # DB_INIT_IMAGE remains a full-URI escape hatch.
-LAKERUNNER_IMAGE_SUFFIX="cardinalhq.io/lakerunner:v1.98.11@sha256:01ff0c5a001abbdc5285d05571195d9947352e61a3f0a289c306f1149524d71f"
-MAESTRO_IMAGE_SUFFIX="cardinalhq.io/maestro:v1.130.0@sha256:4c6379c361f54ef8c15094a228ce422b0837a58def0985900ddea5412f198682"
+LAKERUNNER_IMAGE_SUFFIX="cardinalhq.io/lakerunner:v1.99.0@sha256:21145252f6e362fbb72de60c758877367d37e08950c3a2719e6765f5aff30254"
+MAESTRO_IMAGE_SUFFIX="cardinalhq.io/maestro:v1.130.1@sha256:55abe37a27e97a155b6557e21ed16683be33dd439bc76b6561e96fb3fbc3c792"
 DEX_IMAGE_SUFFIX="cardinalhq.io/dex-customization:v0.5.0@sha256:3fd7766b7a089948bfbe504ea4b23671b2257e2fed0247ac638c9902aca4aebd"
 DB_INIT_IMAGE_SUFFIX="docker/library/postgres:18-alpine@sha256:96d56f7f57c6aacd1fcb908bc83b345ec5f83231ee486dd66a1baadce274db88"
 
